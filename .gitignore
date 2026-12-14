@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+server/dist/
+web/dist/
+release/
+
+# Environment & local config
+.env
+.env.*
+!.env.example
+server/.env
+web/.env
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+web/vite.log
+
+# Editors & OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local notes and tooling (not committed; public docs live in documentation/)
+docs/
+.workbuddy/
+
+# Test / cache
+coverage/
+.vitest/
+*.tsbuildinfo

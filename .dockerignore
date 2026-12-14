@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+dist
+server/dist
+web/dist
+release
+.git
+.github
+.workbuddy
+docs
+.env
+.env.*
+!.env.example
+*.log
+web/vite.log
+coverage
