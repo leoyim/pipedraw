@@ -84,6 +84,7 @@ Additional rules:
 - The script panel is permanently docked; the collapse button in its header folds it into a 44px strip. The `Jenkinsfile` icon in the bottom status bar is always visible and toggles the panel open/closed.
 - When the pipeline settings drawer is open, the main workspace yields the drawer width (`--drawer-w: 420px`); canvas and script panel then split the remaining area 50/50 (a collapsed script strip stays collapsed).
 - The node property drawer stays read-only in script mode; the pipeline settings drawer hides while a node is selected or the component picker is open and restores afterwards.
+- Canvas ⇄ script scroll sync: scrolling `.canvas-wrap` picks the stage closest to the top of the viewport and calls the script panel's exposed `scrollToStage()` (`CodePanel.vue` → `editor.setScrollTop`), so the script jumps to the matching `stage('...')` line; the same re-alignment runs after the IR regenerates the script.
 
 ## 3. Repository & Modules
 

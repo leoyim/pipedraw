@@ -19,6 +19,7 @@ function emptyValue(kind: string, def?: unknown): IRValue {
     case 'boolean': return { kind: 'boolean', value: (def as boolean) ?? false };
     case 'integer': case 'number': return { kind: 'number', value: Number(def ?? 0) };
     case 'expression': return { kind: 'groovy-expression', code: String(def ?? '') };
+    case 'variable': return { kind: 'variable', expression: String(def ?? '') };
     case 'credentials-ref': return { kind: 'credentials-ref', credentialsId: String(def ?? '') };
     case 'list': return { kind: 'list', items: [] };
     case 'map': return { kind: 'map', entries: [] };

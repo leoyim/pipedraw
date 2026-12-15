@@ -64,6 +64,23 @@ describe('round-trip: 基础结构', () => {
     expect(r.generated).toContain("args '-v /data:/data'");
   });
 
+  it('agent 块式 label：解析后 stage 不丢失', () => {
+    const r = roundTripCode(`pipeline {
+    agent {
+        label 'linux'
+    }
+    stages {
+        stage('Build') {
+            steps { sh 'npm run build' }
+        }
+    }
+}`);
+    expect(r.equal).toBe(true);
+    expect(r.generated).toContain("label 'linux'");
+    expect(r.first.ir?.pipeline.stages.length).toBe(1);
+    expect(r.second.ir?.pipeline.stages.length).toBe(1);
+  });
+
   it('environment + options + parameters + triggers + tools', () => {
     const r = roundTripCode(`pipeline {
     agent any

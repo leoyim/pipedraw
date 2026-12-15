@@ -137,6 +137,23 @@ async function doImport() {
   if (ok) { importText.value = ''; showImport.value = false; }
 }
 
+/** 画布滚动联动：把脚本面板滚动到指定 stage 对应的 Jenkinsfile 代码位置 */
+function scrollToStage(name: string) {
+  if (!editor || !name) return;
+  const lines = editor.getValue().split('\n');
+  const idx = lines.findIndex((l) => l.includes(`stage('${name}')`) || l.includes(`stage("${name}")`));
+  if (idx < 0) return;
+  const lineNumber = idx + 1;
+  try {
+    const top = editor.getTopForLineNumber(lineNumber);
+    editor.setScrollTop(Math.max(0, top - 120));
+  } catch {
+    editor.setPosition({ lineNumber, column: 1 });
+  }
+}
+
+defineExpose({ scrollToStage });
+
 function toggleImport() {
   showImport.value = !showImport.value;
   if (showImport.value) { store.codeVisible = true; store.codeExpanded = true; }

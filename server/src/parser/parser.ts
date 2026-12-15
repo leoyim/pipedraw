@@ -270,18 +270,21 @@ class Parser {
         this.next(); // 消费 mode 关键字
         if (agent.mode === 'label') {
           agent.arguments = this.parseParenlessArgs(startTok.line);
-          if (this.atPunct('{')) this.skipBlock(); // 容错
+          if (this.atPunct('{')) this.skipBlock(); // 容错：label 之后再跟块
+          this.expectPunct('}'); // 关闭 agent 块
           return agent;
         }
         if (this.atPunct('{')) {
           this.next();
           const args = this.parseNamedEntries();
           agent.arguments = args;
-          this.expectPunct('}');
+          this.expectPunct('}'); // 关闭内层块
+          this.expectPunct('}'); // 关闭 agent 块
           return agent;
         }
         // 无块体形式 node { ... } 缺失等：解析无括号参数
         agent.arguments = this.parseParenlessArgs(startTok.line, true);
+        this.expectPunct('}'); // 关闭 agent 块
         return agent;
       }
       // 无关键字 → custom 保留原文

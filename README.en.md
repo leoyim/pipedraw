@@ -23,6 +23,7 @@
 - **Canvas-first (canvas perspective)**: visually compose stages, steps, parallel branches, nested stages, matrices, `when`, `post`, and pipeline-level configuration while PipeDraw generates the Jenkinsfile in real time.
 - **Script-first (script perspective)**: move the Jenkinsfile panel to the left and edit it directly. Changes are parsed with a 300ms debounce and render the graph live. The canvas becomes read-only, while pipeline configuration (shared libraries, agent, environment, parameters, options, triggers, tools) stays editable and is synced back into the script.
 - **Nothing is silently lost**: unknown steps, `script { }` blocks, and Scripted/Groovy fragments are preserved verbatim as `opaque-code` / `script-block` nodes.
+- **Canvas ⇄ script sync**: scrolling the canvas moves the script panel to the Jenkinsfile code of the stage currently in view, so changes are easy to follow.
 
 ## Preview
 
@@ -32,7 +33,7 @@
 
 ![PipeDraw release pipeline demo](documentation/assets/hero.gif)
 
-> ~80 seconds: pipeline settings → stages/steps → parallel & post → script perspective → dual validation. Subtitles use LXGW WenKai.
+> ~100 seconds: open the Jenkinsfile panel first, then configure pipeline settings (libraries / agent / environment / parameters / options / triggers / tools) → author stages and steps for PipeDraw's own build, test and deploy flow → `when` / parallel / `post` → script perspective → both the local parser and the official Jenkins Linter pass. Subtitles use LXGW WenKai.
 
 ### Canvas perspective
 

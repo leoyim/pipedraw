@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, computed } from 'vue';
+import { onMounted, onBeforeUnmount, ref, computed, watch } from 'vue';
 import CanvasTree from './components/CanvasTree.vue';
 import PropertyPanel from './components/PropertyPanel.vue';
 import CodePanel from './components/CodePanel.vue';
@@ -17,6 +17,35 @@ import type { IRStage, IRStepNode } from './ir/types';
 
 const docList = ref<{ id: string; name: string; revision: number; updatedAt: string }[]>([]);
 const jenkinsOk = ref<boolean | null>(null);
+const codePanelRef = ref<InstanceType<typeof CodePanel> | null>(null);
+
+// ── 画布 ⇄ 脚本滚动联动 ──
+// 滚动画布时，脚本面板同步滚动到当前可见 stage 对应的 Jenkinsfile 代码位置。
+let syncRaf = 0;
+function activeStageName(): string {
+  const wrap = document.querySelector('.canvas-wrap') as HTMLElement | null;
+  if (!wrap) return '';
+  const top = wrap.getBoundingClientRect().top;
+  let best = { name: '', dist: Number.POSITIVE_INFINITY };
+  for (const node of Array.from(document.querySelectorAll('.stage-node'))) {
+    const rect = node.getBoundingClientRect();
+    if (rect.bottom < top || rect.top > top + wrap.clientHeight) continue;
+    const name = (node.querySelector('.node-name-input') as HTMLInputElement | null)?.value ?? '';
+    if (!name) continue;
+    const dist = Math.abs(rect.top - top - 20);
+    if (dist < best.dist) best = { name, dist };
+  }
+  return best.name;
+}
+function syncCodeScroll() {
+  const name = activeStageName();
+  if (name) codePanelRef.value?.scrollToStage(name);
+}
+function onCanvasScroll() {
+  if (syncRaf) return;
+  syncRaf = requestAnimationFrame(() => { syncRaf = 0; syncCodeScroll(); });
+}
+watch(() => store.code, () => { setTimeout(syncCodeScroll, 60); });
 
 async function refreshDocs() {
   try { docList.value = (await api.listDocuments()).documents; } catch { /* 降级 */ }
@@ -25,8 +54,15 @@ onMounted(async () => {
   refreshDocs();
   try { jenkinsOk.value = (await api.health()).jenkins.reachable; } catch { jenkinsOk.value = false; }
   window.addEventListener('keydown', onKeydown);
+  window.addEventListener('resize', onCanvasScroll);
+  document.querySelector('.canvas-wrap')?.addEventListener('scroll', onCanvasScroll, { passive: true });
 });
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown);
+  window.removeEventListener('resize', onCanvasScroll);
+  document.querySelector('.canvas-wrap')?.removeEventListener('scroll', onCanvasScroll);
+  if (syncRaf) cancelAnimationFrame(syncRaf);
+});
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
@@ -168,10 +204,10 @@ const settingsVisible = computed(() => store.pipelineSettingsOpen && !settingsSu
     <!-- 工作台：无侧栏，主区按视角动态布局（组件经"+"选择器添加） -->
     <div class="workbench">
       <div class="main-zone" :class="[`pz-${store.perspective}`, { 'code-collapsed': codeCollapsed, 'with-settings': settingsVisible }]">
-        <main class="canvas-wrap">
+        <main class="canvas-wrap" @scroll.passive="onCanvasScroll">
           <CanvasTree />
         </main>
-        <CodePanel v-show="store.codeVisible" class="code-dock" :class="{ collapsed: codeCollapsed }" />
+        <CodePanel ref="codePanelRef" v-show="store.codeVisible" class="code-dock" :class="{ collapsed: codeCollapsed }" />
       </div>
 
       <!-- 属性抽屉（选中节点时滑出） -->
