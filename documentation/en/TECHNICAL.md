@@ -91,8 +91,8 @@ Monorepo without npm workspaces; root scripts dispatch through `npm --prefix`:
 
 ```text
 pipedraw/
-├── package.json                 # Root scripts (setup/dev/build/start/test/clean/release)
-├── scripts/                     # Cross-platform Node ESM scripts
+├── package.json                 # Root scripts (setup/dev/build/start/test/clean/release/docker)
+├── scripts/                     # Cross-platform Node ESM scripts (including docker.mjs)
 ├── server/
 │   ├── src/
 │   │   ├── server.ts            # Express entry, routes, production static hosting
@@ -121,7 +121,7 @@ pipedraw/
 │   │       ├── PipelineSettings.vue # Pipeline-level settings (shared libraries first)
 │   │       ├── CodePanel.vue        # Monaco script panel, import, themes, export, live parsing
 │   │       └── UiIcon.vue           # Built-in line icon set (no external icon library)
-│   └── public/logo.svg          # Site favicon
+│   └── public/logo.png          # Site favicon (PipeDraw logo)
 ├── documentation/                        # Technical & brand docs (zh/, en/, assets/)
 ├── assets/                      # Brand logo sources
 ├── Dockerfile / docker-compose.yml / .dockerignore
@@ -284,6 +284,8 @@ Configuration can come from OS environment variables or `.env` files. `.env` loa
 | `JENKINS_TOKEN` | empty | Jenkins API token |
 | `MYSQL_ROOT_PASSWORD` | `pipedraw-root` | `docker-compose.yml` only: MySQL root password |
 | `MYSQL_PORT` | `3306` | `docker-compose.yml` only: host port mapping |
+| `COMPOSE_DB_HOST` | `mysql` | `docker-compose.yml` only: DB host inside containers (`DB_HOST` is for local non-container runs) |
+| `PIPEDRAW_IMAGE` | `pipedraw:local` | Docker scripts / Compose only: image tag |
 
 ### 8.2 Frontend Development Configuration
 
@@ -482,6 +484,10 @@ The root `package.json` exposes unified entry points implemented in `scripts/*.m
 | `npm test` | Run conversion tests | `npm --prefix server test` → `vitest run` (18 round-trip cases) |
 | `npm run clean` | Remove artifacts | Deletes `server/dist`, `web/dist`, `release/` |
 | `npm run release` | Local release packaging | `scripts/release.mjs`: tests → build → stage deployment bundle → tar.gz + sha256; **never runs git push or creates a GitHub release** |
+| `npm run docker:build` | Build Docker image | `scripts/docker.mjs build`: `docker build -t pipedraw:local .` |
+| `npm run docker:up` / `docker:down` | Start / stop containers | `scripts/docker.mjs up/down`: `docker compose up -d --build` / `docker compose down` |
+| `npm run docker:logs` / `docker:ps` | Logs / status | `scripts/docker.mjs logs/ps`: `docker compose logs -f` / `docker compose ps` |
+| `npm run docker:deploy` | One-command container deployment | Build image → start containers → poll `/api/health` until healthy or timeout |
 
 ### Release Flow
 
@@ -529,12 +535,22 @@ npm start
 
 ```bash
 cp .env.example .env   # optional: override port, DB, Jenkins settings
-docker compose up -d --build
+npm run docker:deploy  # build + start + health check
 ```
 
-- Multi-stage `Dockerfile` on `node:22-alpine`: builder installs and compiles server + web; runtime keeps only production server dependencies, `server/dist`, and `web/dist`, running as non-root `node`.
-- `docker-compose.yml` starts `mysql:8.0` (healthcheck + named volume `mysql-data`) and the app; the app connects via `DB_HOST=mysql`. `JENKINS_URL` defaults to `host.docker.internal:8080` (with `host-gateway` configured), or point it at an external Jenkins.
-- Open `http://localhost:7400`.
+Equivalent raw commands:
+
+```bash
+docker build -t pipedraw:local .
+docker compose up -d --build
+docker compose logs -f
+docker compose down
+```
+
+- Multi-stage `Dockerfile` on `node:22-alpine`: builder installs and compiles server + web; runtime keeps only production server dependencies, `server/dist`, and `web/dist`, runs as non-root `node`, and defines a container healthcheck.
+- `docker-compose.yml` starts `mysql:8.0` (healthcheck + named volume `mysql-data`) and the app; the DB host inside containers is `COMPOSE_DB_HOST` (default `mysql`), while local non-container runs use `DB_HOST`.
+- `JENKINS_URL` defaults to `host.docker.internal:8080` (with `host-gateway` configured), or point it at an external Jenkins.
+- Open `http://localhost:7400`; MySQL is mapped to host port `3306` by default.
 
 ### 11.4 Reverse Proxy & HTTPS
 

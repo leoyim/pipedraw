@@ -98,7 +98,7 @@ function emitStep(step: IRStepNode, depth: number): string {
       return `${pad}${head} {\n${inner}\n${pad}}`;
     }
     case 'script-block': {
-      const inner = reindentBlock(step.code, pad);
+      const inner = reindentBlock(step.code, pad + INDENT);
       return `${pad}script {\n${inner}\n${pad}}`;
     }
     case 'opaque-code': {

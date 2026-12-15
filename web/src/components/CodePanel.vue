@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
       <!-- 语法高亮主题选择 -->
       <div class="code-theme-wrap">
         <button class="ch-btn" :class="{ on: themeOpen }" :title="t('语法高亮主题')" @click="themeOpen = !themeOpen">
-          <UiIcon name="brush" :size="14" />
+          <UiIcon name="droplet" :size="14" />
         </button>
         <transition name="picker">
           <div v-if="themeOpen" class="theme-menu code-theme-menu">

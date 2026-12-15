@@ -226,14 +226,22 @@ export function addStep(def: ComponentDefinition, targetStageId?: string, insert
     toast('err', tf('阶段「{name}」的主体是 {kind}，请选择顺序步骤阶段的节点添加步骤', { name: stage.name, kind }));
     return;
   }
-  const args: IRArguments = { positional: [], named: [] };
-  for (const p of def.parameters) {
-    const v = emptyValue(p.valueType, p.defaultValue);
-    if (p.name) (args.named ??= []).push({ name: p.name, value: v });
-    else (args.positional ??= []).push(v);
+  let step: IRStepNode;
+  if (def.kind === 'opaque' && def.dsl.functionName === 'script') {
+    // script 组件必须生成 script-block，不能当成普通 step-call 输出 `script code: ...`
+    const codeParam = def.parameters.find((p) => p.name === 'code' || p.valueType === 'expression');
+    const code = typeof codeParam?.defaultValue === 'string' ? codeParam.defaultValue : '';
+    step = { id: nid('step'), kind: 'script-block', code };
+  } else {
+    const args: IRArguments = { positional: [], named: [] };
+    for (const p of def.parameters) {
+      const v = emptyValue(p.valueType, p.defaultValue);
+      if (p.name) (args.named ??= []).push({ name: p.name, value: v });
+      else (args.positional ??= []).push(v);
+    }
+    // 必填参数值预填默认值，未给出的置为空串便于用户填写
+    step = emptyStep(def.dsl.functionName, args);
   }
-  // 必填参数值预填默认值，未给出的置为空串便于用户填写
-  const step = emptyStep(def.dsl.functionName, args);
   if (insertIndex !== undefined) stage.body.items.splice(insertIndex, 0, step);
   else stage.body.items.push(step);
   store.selectedId = step.id;

@@ -303,6 +303,10 @@ describe('未知代码保留', () => {
     expect(r.equal).toBe(true);
     expect(r.generated).toContain('def modules = [\'a\', \'b\', \'c\']');
     expect(r.generated).toContain('for (module in modules)');
+    const lines = r.generated.split('\n');
+    const scriptLine = lines.find((l) => l.trim() === 'script {') ?? '';
+    const codeLine = lines.find((l) => l.includes('def modules')) ?? '';
+    expect(codeLine.indexOf('def modules')).toBe(scriptLine.indexOf('script {') + 4);
   });
 
   it('steps 中裸 if/for Groovy → opaque-code 原样保留', () => {

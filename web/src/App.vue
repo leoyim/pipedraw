@@ -106,7 +106,7 @@ const settingsVisible = computed(() => store.pipelineSettingsOpen && !settingsSu
     <!-- 顶部导航 -->
     <header class="topbar">
       <div class="brand">
-        <img class="brand-logo" src="/logo.svg" alt="PipeDraw" />
+        <img class="brand-logo" src="/logo.png" alt="PipeDraw" />
         <div class="brand-text">
           <span class="brand-name">PipeDraw</span>
           <span class="brand-sub">{{ t('Jenkins Pipeline 可视化编排') }}</span>
@@ -128,7 +128,7 @@ const settingsVisible = computed(() => store.pipelineSettingsOpen && !settingsSu
           <option v-for="d in docList" :key="d.id" :value="d.id">{{ d.name }} (v{{ d.revision }})</option>
         </select>
         <button class="tbtn" @click="newDocument(); refreshDocs()"><UiIcon name="plus" :size="13" />{{ t('新建') }}</button>
-        <button class="tbtn" @click="validateCode"><UiIcon name="check" :size="13" />{{ t('校验') }}</button>
+        <button class="tbtn" @click="validateCode"><UiIcon name="measure" :size="13" />{{ t('校验') }}</button>
         <button class="tbtn primary" @click="saveDocument()"><UiIcon name="save" :size="13" />{{ t('保存') }}</button>
 
         <!-- 语言切换 -->

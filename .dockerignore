@@ -8,6 +8,7 @@ release
 .github
 .workbuddy
 docs
+documentation
 .env
 .env.*
 !.env.example

@@ -91,8 +91,8 @@ Monorepo（无 npm workspace，根脚本通过 `npm --prefix` 调度）结构：
 
 ```text
 pipedraw/
-├── package.json                 # 根脚本入口（setup/dev/build/start/test/clean/release）
-├── scripts/                     # 跨平台 Node 脚本（ESM）
+├── package.json                 # 根脚本入口（setup/dev/build/start/test/clean/release/docker）
+├── scripts/                     # 跨平台 Node 脚本（ESM，含 docker.mjs）
 ├── server/
 │   ├── src/
 │   │   ├── server.ts            # Express 入口、路由挂载、生产静态托管
@@ -121,7 +121,7 @@ pipedraw/
 │   │       ├── PipelineSettings.vue # 流水线级设置（共享库置于最上方）
 │   │       ├── CodePanel.vue        # Monaco 脚本面板、导入、主题、导出、实时解析
 │   │       └── UiIcon.vue           # 内置线条图标集（无外部图标库）
-│   └── public/logo.svg          # 站点图标
+│   └── public/logo.png          # 站点图标（PipeDraw Logo）
 ├── documentation/                        # 技术文档与品牌文档（zh/、en/、assets/）
 ├── assets/                      # 品牌 Logo 源文件
 ├── Dockerfile / docker-compose.yml / .dockerignore
@@ -284,6 +284,8 @@ interface IRDocument {
 | `JENKINS_TOKEN` | 空 | Jenkins API Token |
 | `MYSQL_ROOT_PASSWORD` | `pipedraw-root` | 仅 `docker-compose.yml`：MySQL root 密码 |
 | `MYSQL_PORT` | `3306` | 仅 `docker-compose.yml`：宿主机映射端口 |
+| `COMPOSE_DB_HOST` | `mysql` | 仅 `docker-compose.yml`：容器内数据库主机（`DB_HOST` 用于本地非容器运行） |
+| `PIPEDRAW_IMAGE` | `pipedraw:local` | 仅 Docker 脚本 / Compose：镜像标签 |
 
 ### 8.2 前端开发配置
 
@@ -482,6 +484,10 @@ DB 不可用时仍返回内置组件，并附带 `degraded` 错误说明字段�
 | `npm test` | 运行转换引擎测试 | `npm --prefix server test` → `vitest run`（18 个 round-trip 用例） |
 | `npm run clean` | 清理产物 | 删除 `server/dist`、`web/dist`、`release/` |
 | `npm run release` | 本地发布打包 | `scripts/release.mjs`：测试 → 构建 → 暂存部署包 → 生成 tar.gz 与 sha256；**不执行任何 git push / GitHub 发布** |
+| `npm run docker:build` | 构建 Docker 镜像 | `scripts/docker.mjs build`：调用 `docker build -t pipedraw:local .` |
+| `npm run docker:up` / `docker:down` | 启动 / 停止容器 | `scripts/docker.mjs up/down`：`docker compose up -d --build` / `docker compose down` |
+| `npm run docker:logs` / `docker:ps` | 日志 / 状态 | `scripts/docker.mjs logs/ps`：`docker compose logs -f` / `docker compose ps` |
+| `npm run docker:deploy` | 一键容器化部署 | 构建镜像 → 启动容器 → 轮询 `/api/health` 直到健康或超时 |
 
 ### 发布流程
 
@@ -529,12 +535,22 @@ npm start
 
 ```bash
 cp .env.example .env   # 可选：覆盖端口、DB、Jenkins 配置
-docker compose up -d --build
+npm run docker:deploy  # 构建 + 启动 + 健康检查
 ```
 
-- `Dockerfile` 为多阶段构建：`node:22-alpine` 构建阶段安装并编译 server + web；运行阶段仅保留 `server` 生产依赖、`server/dist` 与 `web/dist`，以非 root 用户 `node` 启动。
-- `docker-compose.yml` 启动 `mysql:8.0`（带健康检查与命名卷 `mysql-data`）与应用服务，应用通过 `DB_HOST=mysql` 连接数据库；`JENKINS_URL` 默认指向 `host.docker.internal:8080`（已配置 `host-gateway`），也可指向外部 Jenkins。
-- 访问 `http://localhost:7400`。
+也可直接使用等效命令：
+
+```bash
+docker build -t pipedraw:local .
+docker compose up -d --build
+docker compose logs -f
+docker compose down
+```
+
+- `Dockerfile` 为多阶段构建：`node:22-alpine` 构建阶段安装并编译 server + web；运行阶段仅保留 `server` 生产依赖、`server/dist` 与 `web/dist`，以非 root 用户 `node` 启动，并配置容器健康检查。
+- `docker-compose.yml` 启动 `mysql:8.0`（带健康检查与命名卷 `mysql-data`）与应用服务；容器内数据库主机为 `COMPOSE_DB_HOST`（默认 `mysql`），本地非容器运行时使用 `DB_HOST`。
+- `JENKINS_URL` 默认指向 `host.docker.internal:8080`（已配置 `host-gateway`），也可指向外部 Jenkins。
+- 访问 `http://localhost:7400`；MySQL 映射端口默认为 `3306`。
 
 ### 11.4 反向代理与 HTTPS
 

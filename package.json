@@ -19,7 +19,16 @@
     "start": "node server/dist/server.js",
     "test": "npm --prefix server test",
     "clean": "node scripts/clean.mjs",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "docker": "node scripts/docker.mjs",
+    "docker:build": "node scripts/docker.mjs build",
+    "docker:up": "node scripts/docker.mjs up",
+    "docker:down": "node scripts/docker.mjs down",
+    "docker:restart": "node scripts/docker.mjs restart",
+    "docker:logs": "node scripts/docker.mjs logs",
+    "docker:ps": "node scripts/docker.mjs ps",
+    "docker:config": "node scripts/docker.mjs config",
+    "docker:deploy": "node scripts/docker.mjs deploy"
   },
   "repository": {
     "type": "git",

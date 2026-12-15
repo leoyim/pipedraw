@@ -1,0 +1,49 @@
+name: pipedraw
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-pipedraw-root}
+      MYSQL_DATABASE: ${DB_NAME:-jenkins_ci_visual}
+      MYSQL_USER: pipedraw
+      MYSQL_PASSWORD: ${DB_PASSWORD:-pipedraw}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${PIPEDRAW_IMAGE:-pipedraw:local}
+    restart: unless-stopped
+    ports:
+      - "${PORT:-7400}:7400"
+    environment:
+      PORT: 7400
+      # Use COMPOSE_DB_HOST to override; DB_HOST in .env is for local (non-container) runs.
+      DB_HOST: ${COMPOSE_DB_HOST:-mysql}
+      DB_PORT: 3306
+      DB_USER: pipedraw
+      DB_PASSWORD: ${DB_PASSWORD:-pipedraw}
+      DB_NAME: ${DB_NAME:-jenkins_ci_visual}
+      JENKINS_URL: ${JENKINS_URL:-http://host.docker.internal:8080}
+      JENKINS_USER: ${JENKINS_USER:-}
+      JENKINS_TOKEN: ${JENKINS_TOKEN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql-data:

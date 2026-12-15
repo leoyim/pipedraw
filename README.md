@@ -1,5 +1,7 @@
 <div align="center">
-  <img src="assets/logo.svg" alt="PipeDraw" width="320" />
+  <img src="assets/logo.png" alt="PipeDraw" width="220" />
+
+  # PipeDraw
 
   **让 Jenkins Declarative Pipeline 在「图形画布 ⇄ Jenkinsfile」之间双向实时同步的可视化 IDE。**
 
@@ -140,14 +142,24 @@ npm run build     # 构建 server/dist 与 web/dist
 npm start         # http://localhost:7400 ，同一进程同时托管 API 与前端静态资源
 ```
 
-### 5. Docker Compose 一键部署
+### 5. 容器化部署（Docker / Docker Compose）
 
 ```bash
-docker compose up -d --build
+cp .env.example .env   # 可选：覆盖端口、数据库与 Jenkins 配置
+npm run docker:deploy  # 构建镜像 + 启动 app/MySQL + 等待健康检查
 # 打开 http://localhost:7400
 ```
 
-`docker-compose.yml` 会同时启动 MySQL 8 与应用服务；Jenkins Linter 地址可通过 `JENKINS_URL` 指向宿主机或外部实例。
+也可按需单独执行：
+
+```bash
+npm run docker:build                 # 构建镜像 pipedraw:local
+npm run docker:up                    # 后台启动 app + MySQL（自动先构建）
+npm run docker:logs                  # 查看日志
+npm run docker -- down -v            # 停止容器并删除 MySQL 数据卷
+```
+
+`docker-compose.yml` 会同时启动 MySQL 8 与应用服务；容器内数据库主机由 `COMPOSE_DB_HOST` 控制（默认 `mysql`），本地非容器运行仍使用 `.env` 中的 `DB_HOST`。Jenkins Linter 地址可通过 `JENKINS_URL` 指向宿主机或外部实例。
 
 ### 常用脚本
 
@@ -161,6 +173,10 @@ docker compose up -d --build
 | `npm test` | 运行转换引擎 18 个 round-trip 测试 |
 | `npm run clean` | 清理构建产物与 `release/` |
 | `npm run release` | 本地发布打包（测试 + 构建 + 生成部署包与 tar.gz，**不会自动推送**） |
+| `npm run docker:build` | 构建 Docker 镜像 `pipedraw:local` |
+| `npm run docker:up` / `npm run docker:down` | 后台启动 / 停止 app + MySQL |
+| `npm run docker:logs` / `npm run docker:ps` | 查看日志 / 容器状态 |
+| `npm run docker:deploy` | 构建 + 启动 + 等待健康检查 |
 
 ## 使用示例
 
@@ -233,13 +249,14 @@ curl -X POST http://localhost:7400/api/convert/parse \
 pipedraw/
 ├── README.md / README.en.md        # 中英文 README
 ├── LICENSE                         # MIT License
-├── package.json                    # 根脚本：setup / dev / build / start / test / clean / release
-├── scripts/                        # 跨平台 Node 构建与发布脚本
+├── package.json                    # 根脚本：setup / dev / build / start / test / clean / release / docker
+├── scripts/                        # 跨平台 Node 构建与部署脚本
 │   ├── setup.mjs                   # 安装依赖
 │   ├── dev.mjs                     # 并行启动前后端开发服务
 │   ├── build.mjs                   # 生产构建（server + web）
 │   ├── clean.mjs                   # 清理构建与发布产物
-│   └── release.mjs                 # 测试 + 构建 + 发布包暂存与 tar.gz 打包
+│   ├── release.mjs                 # 测试 + 构建 + 发布包暂存与 tar.gz 打包
+│   └── docker.mjs                  # Docker 构建 / 启动 / 日志 / 停止 / 部署
 ├── server/                         # 后端：Conversion API + 持久化 + Linter 代理
 │   ├── src/
 │   │   ├── server.ts               # Express 入口（API + 生产静态托管）
@@ -260,7 +277,7 @@ pipedraw/
 │   │   ├── editorThemes.ts         # Jenkinsfile 词法 + 5 个高亮主题
 │   │   ├── ir/types.ts             # 前端 IR 类型定义
 │   │   └── components/             # CanvasTree / StageCard / CodePanel / PropertyPanel / PipelineSettings 等
-│   └── public/logo.svg             # 站点图标
+│   └── public/logo.png             # 站点图标（PipeDraw Logo）
 ├── documentation/                  # 公开文档（随仓库提交）
 │   ├── README.md                   # 文档索引
 │   ├── zh/TECHNICAL.md             # 中文技术文档
@@ -268,7 +285,7 @@ pipedraw/
 │   ├── zh/BRANDING.md              # 中文品牌与 Logo 方案
 │   ├── en/BRANDING.md              # English brand & logo guide
 │   └── assets/                     # 截图 / GIF 放置目录
-├── assets/                         # 品牌资产（logo.svg / logo-mark.svg）
+├── assets/                         # 品牌资产（logo.png）
 ├── Dockerfile / docker-compose.yml / .dockerignore
 ├── .env.example
 └── .github/workflows/ci.yml        # GitHub Actions：测试 + 构建

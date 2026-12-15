@@ -1,5 +1,7 @@
 <div align="center">
-  <img src="assets/logo.svg" alt="PipeDraw" width="320" />
+  <img src="assets/logo.png" alt="PipeDraw" width="220" />
+
+  # PipeDraw
 
   **A bidirectional visual IDE for Jenkins Declarative Pipelines — canvas and Jenkinsfile, always in sync.**
 
@@ -140,14 +142,24 @@ npm run build     # builds server/dist and web/dist
 npm start         # http://localhost:7400 — one process serves both the API and the web UI
 ```
 
-### 5. One-command Docker Compose deployment
+### 5. Containerized deployment (Docker / Docker Compose)
 
 ```bash
-docker compose up -d --build
+cp .env.example .env   # optional: override port, database, and Jenkins settings
+npm run docker:deploy  # build image + start app/MySQL + wait for health
 # open http://localhost:7400
 ```
 
-`docker-compose.yml` starts MySQL 8 together with the app. Point `JENKINS_URL` at your Jenkins instance (host or remote) to enable the official Linter.
+Or run the steps individually:
+
+```bash
+npm run docker:build                 # build image pipedraw:local
+npm run docker:up                    # start app + MySQL in background (builds first)
+npm run docker:logs                  # follow container logs
+npm run docker -- down -v            # stop containers and remove the MySQL volume
+```
+
+`docker-compose.yml` starts MySQL 8 together with the app. The database host inside containers is controlled by `COMPOSE_DB_HOST` (default `mysql`); local non-container runs still use `DB_HOST` from `.env`. Point `JENKINS_URL` at your Jenkins instance (host or remote) to enable the official Linter.
 
 ### Common scripts
 
@@ -161,6 +173,10 @@ docker compose up -d --build
 | `npm test` | Run the 18 conversion round-trip tests |
 | `npm run clean` | Remove build outputs and `release/` |
 | `npm run release` | Local release packaging (tests + build + bundle + tar.gz; **never pushes automatically**) |
+| `npm run docker:build` | Build the `pipedraw:local` Docker image |
+| `npm run docker:up` / `npm run docker:down` | Start / stop app + MySQL in the background |
+| `npm run docker:logs` / `npm run docker:ps` | Follow logs / show container status |
+| `npm run docker:deploy` | Build + start + wait for health check |
 
 ## Usage Examples
 
@@ -233,13 +249,14 @@ See [Technical Guide · API](./documentation/en/TECHNICAL.md#api-reference) for 
 pipedraw/
 ├── README.md / README.en.md        # Chinese / English READMEs
 ├── LICENSE                         # MIT License
-├── package.json                    # Root scripts: setup / dev / build / start / test / clean / release
-├── scripts/                        # Cross-platform Node build & release scripts
+├── package.json                    # Root scripts: setup / dev / build / start / test / clean / release / docker
+├── scripts/                        # Cross-platform Node build & deployment scripts
 │   ├── setup.mjs                   # Install dependencies
 │   ├── dev.mjs                     # Run server + web in dev mode
 │   ├── build.mjs                   # Production build (server + web)
 │   ├── clean.mjs                   # Clean build and release artifacts
-│   └── release.mjs                 # Tests + build + release bundle + tar.gz
+│   ├── release.mjs                 # Tests + build + release bundle + tar.gz
+│   └── docker.mjs                  # Docker build / up / logs / down / deploy
 ├── server/                         # Backend: conversion API + persistence + Linter proxy
 │   ├── src/
 │   │   ├── server.ts               # Express entry (API + production static hosting)
@@ -260,7 +277,7 @@ pipedraw/
 │   │   ├── editorThemes.ts         # Jenkinsfile tokenizer + 5 syntax themes
 │   │   ├── ir/types.ts             # Frontend IR types
 │   │   └── components/             # CanvasTree / StageCard / CodePanel / PropertyPanel / PipelineSettings, etc.
-│   └── public/logo.svg             # Site favicon
+│   └── public/logo.png             # Site favicon (PipeDraw logo)
 ├── documentation/                  # Public docs (committed)
 │   ├── README.md                   # Documentation index
 │   ├── zh/TECHNICAL.md             # Chinese technical guide
@@ -268,7 +285,7 @@ pipedraw/
 │   ├── zh/BRANDING.md              # Chinese brand & logo guide
 │   ├── en/BRANDING.md              # English brand & logo guide
 │   └── assets/                     # Screenshot / GIF drop folder
-├── assets/                         # Brand assets (logo.svg / logo-mark.svg)
+├── assets/                         # Brand assets (logo.png)
 ├── Dockerfile / docker-compose.yml / .dockerignore
 ├── .env.example
 └── .github/workflows/ci.yml        # GitHub Actions: tests + build
