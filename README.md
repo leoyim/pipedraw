@@ -26,7 +26,13 @@
 
 ## 界面预览
 
-> 以下截图通过 [screen-skills](https://github.com/LangQi99/screen-skills) 截图工具在实际运行的 PipeDraw 界面上自动捕获（当前为中文界面；点击右上角 `EN / 中文` 可切换英文）。
+> 以下演示与截图均来自实际运行的 PipeDraw 界面（当前为中文界面；点击右上角 `EN / 中文` 可切换英文）。
+
+### 演示：从零配置 Jenkins 发版流水线
+
+![PipeDraw 发版流水线演示](documentation/assets/hero.gif)
+
+> 约 80 秒：流水线设置 → 阶段/步骤编排 → 并行与 post → 脚本视角 → 双重校验。字幕使用霞鹜文楷。
 
 ### 图形为主视角
 

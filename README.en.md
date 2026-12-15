@@ -26,7 +26,13 @@
 
 ## Preview
 
-> Screenshots were captured automatically from the running PipeDraw app with the [screen-skills](https://github.com/LangQi99/screen-skills) screenshot tool (UI shown in Chinese; use the `EN / 中文` toggle in the top-right corner to switch to English).
+> The demo and screenshots come from the running PipeDraw app (UI shown in Chinese; use the `EN / 中文` toggle in the top-right corner to switch to English).
+
+### Demo: Configure a Jenkins release pipeline from scratch
+
+![PipeDraw release pipeline demo](documentation/assets/hero.gif)
+
+> ~80 seconds: pipeline settings → stages/steps → parallel & post → script perspective → dual validation. Subtitles use LXGW WenKai.
 
 ### Canvas perspective
 
