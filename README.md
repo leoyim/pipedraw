@@ -171,6 +171,9 @@ npm run docker -- down -v            # 停止容器并删除 MySQL 数据卷
 | `npm run build` | 生产构建：`server/dist` + `web/dist` |
 | `npm start` | 以生产模式启动后端并托管前端（需先 `npm run build`） |
 | `npm test` | 运行转换引擎 18 个 round-trip 测试 |
+| `npm run check` | 仓库质量检查：JSON/资源引用/占位符/凭据默认值/忽略路径 |
+| `npm run check:types` | 后端 TypeScript `--noEmit` 类型检查 |
+| `npm run check:all` | 质量检查 + 类型检查 + 测试 + 构建 |
 | `npm run clean` | 清理构建产物与 `release/` |
 | `npm run release` | 本地发布打包（测试 + 构建 + 生成部署包与 tar.gz，**不会自动推送**） |
 | `npm run docker:build` | 构建 Docker 镜像 `pipedraw:local` |
@@ -288,7 +291,7 @@ pipedraw/
 ├── assets/                         # 品牌资产（logo.png）
 ├── Dockerfile / docker-compose.yml / .dockerignore
 ├── .env.example
-└── .github/workflows/ci.yml        # GitHub Actions：测试 + 构建
+└── .github/workflows/ci.yml        # GitHub Actions：质量检查 + 类型检查 + 测试 + 构建 + Docker
 ```
 
 ## 文档导航

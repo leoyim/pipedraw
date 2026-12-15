@@ -28,7 +28,10 @@
     "docker:logs": "node scripts/docker.mjs logs",
     "docker:ps": "node scripts/docker.mjs ps",
     "docker:config": "node scripts/docker.mjs config",
-    "docker:deploy": "node scripts/docker.mjs deploy"
+    "docker:deploy": "node scripts/docker.mjs deploy",
+    "check": "node scripts/check-quality.mjs",
+    "check:types": "npm --prefix server exec -- tsc --noEmit -p server/tsconfig.json",
+    "check:all": "npm run check && npm run check:types && npm test && npm run build"
   },
   "repository": {
     "type": "git",

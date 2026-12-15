@@ -171,6 +171,9 @@ npm run docker -- down -v            # stop containers and remove the MySQL volu
 | `npm run build` | Production build: `server/dist` + `web/dist` |
 | `npm start` | Start the production server and serve the built web UI (requires `npm run build`) |
 | `npm test` | Run the 18 conversion round-trip tests |
+| `npm run check` | Repository checks: JSON, asset refs, placeholders, DB defaults, ignored paths |
+| `npm run check:types` | Backend TypeScript `--noEmit` type check |
+| `npm run check:all` | Quality checks + type check + tests + build |
 | `npm run clean` | Remove build outputs and `release/` |
 | `npm run release` | Local release packaging (tests + build + bundle + tar.gz; **never pushes automatically**) |
 | `npm run docker:build` | Build the `pipedraw:local` Docker image |
@@ -288,7 +291,7 @@ pipedraw/
 ├── assets/                         # Brand assets (logo.png)
 ├── Dockerfile / docker-compose.yml / .dockerignore
 ├── .env.example
-└── .github/workflows/ci.yml        # GitHub Actions: tests + build
+└── .github/workflows/ci.yml        # GitHub Actions: quality + types + tests + build + Docker
 ```
 
 ## Documentation

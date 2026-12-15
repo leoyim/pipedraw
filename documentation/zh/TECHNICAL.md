@@ -126,7 +126,7 @@ pipedraw/
 ├── assets/                      # 品牌 Logo 源文件
 ├── Dockerfile / docker-compose.yml / .dockerignore
 ├── .env.example / .gitignore / LICENSE
-└── .github/workflows/ci.yml     # GitHub Actions（测试 + 构建）
+└── .github/workflows/ci.yml     # GitHub Actions（质量检查 + 类型检查 + 测试 + 构建 + Docker）
 ```
 
 ### 模块职责速览
@@ -482,6 +482,9 @@ DB 不可用时仍返回内置组件，并附带 `degraded` 错误说明字段�
 | `npm run build` | 生产构建 | `scripts/build.mjs` 依次执行 `server` 的 `tsc -p tsconfig.json`（输出 `server/dist`）与 `web` 的 `vite build`（输出 `web/dist`） |
 | `npm start` | 启动生产服务 | `node server/dist/server.js`，同进程托管 API 与 `web/dist` |
 | `npm test` | 运行转换引擎测试 | `npm --prefix server test` → `vitest run`（18 个 round-trip 用例） |
+| `npm run check` | 仓库质量检查 | `scripts/check-quality.mjs`：JSON 解析、README 图片引用、占位符、旧 Logo、DB 默认值、忽略路径 |
+| `npm run check:types` | 后端类型检查 | `tsc --noEmit -p server/tsconfig.json` |
+| `npm run check:all` | 本地完整校验 | 质量检查 → 类型检查 → 测试 → 构建 |
 | `npm run clean` | 清理产物 | 删除 `server/dist`、`web/dist`、`release/` |
 | `npm run release` | 本地发布打包 | `scripts/release.mjs`：测试 → 构建 → 暂存部署包 → 生成 tar.gz 与 sha256；**不执行任何 git push / GitHub 发布** |
 | `npm run docker:build` | 构建 Docker 镜像 | `scripts/docker.mjs build`：调用 `docker build -t pipedraw:local .` |
@@ -492,7 +495,7 @@ DB 不可用时仍返回内置组件，并附带 `degraded` 错误说明字段�
 ### 发布流程
 
 1. 更新根 `package.json` 的 `version`（语义化版本，如 `1.0.1`），确认 `README` 与文档中的变更说明。
-2. 本地或 CI 通过：`npm test`、`npm run build`。
+2. 本地或 CI 通过：`npm run check`、`npm run check:types`、`npm test`、`npm run build`。
 3. 执行 `npm run release`（可选参数：`--skip-tests`、`--skip-build`、`--skip-checks`、`--no-archive`）。
    - 产物目录：`release/pipedraw-v<version>/`
      - `server/dist`、`server/package.json`、`server/package-lock.json`
@@ -511,7 +514,10 @@ DB 不可用时仍返回内置组件，并附带 `degraded` 错误说明字段�
 
 ### CI
 
-`.github/workflows/ci.yml` 在 push 到 `main` 与 Pull Request 时运行：Node 22、`npm ci --prefix server`、`npm ci --prefix web`、`npm test`、`npm run build`。
+`.github/workflows/ci.yml` 在 push 到 `main` 与 Pull Request 时并行执行两个 job：
+
+- `quality-and-build`：Node 22、依赖安装、仓库质量检查（`npm run check`）、后端类型检查（`npm run check:types`）、18 个 round-trip 测试（`npm test`）、生产构建（`npm run build`）。
+- `docker`：校验 `docker compose config -q` 并试构建 `pipedraw:ci` 镜像，确保容器化配置不回归。
 
 ## 11. 部署
 
@@ -572,7 +578,7 @@ docker compose down
 
 - **自动化测试**：`npm test` 运行 `server/test/roundtrip.test.ts` 的 18 个 Vitest 用例，覆盖 IR 往返与代码往返语义等价、未知/不可识别代码保留、非法输入诊断等。
 - **类型检查**：服务端 `npm --prefix server run build`（`tsc` 严格模式）即完成类型检查；前端由 Vite 构建，`web/src/**/*.ts` 可用 `npx --prefix web tsc --noEmit` 检查（`.vue` 文件类型需配合 IDE/Volar 或后续引入 vue-tsc）。
-- **CI**：GitHub Actions 在 PR 与 main 推送时执行测试与构建。
+- **CI**：GitHub Actions 在 PR 与 main 推送时执行质量检查、后端类型检查、测试、构建与 Docker 镜像试构建。
 - **手工验证建议**：画布添加阶段/步骤 → 生成脚本；切换到脚本模式编辑 → 画布实时更新与错误提示；打开流水线设置修改共享库并确认脚本同步；导入/校验/导出/保存版本。
 
 ## 13. 已知边界与路线图

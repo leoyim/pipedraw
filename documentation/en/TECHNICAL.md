@@ -126,7 +126,7 @@ pipedraw/
 ├── assets/                      # Brand logo sources
 ├── Dockerfile / docker-compose.yml / .dockerignore
 ├── .env.example / .gitignore / LICENSE
-└── .github/workflows/ci.yml     # GitHub Actions (tests + build)
+└── .github/workflows/ci.yml     # GitHub Actions (quality + types + tests + build + Docker)
 ```
 
 ### Module Responsibilities
@@ -482,6 +482,9 @@ The root `package.json` exposes unified entry points implemented in `scripts/*.m
 | `npm run build` | Production build | `scripts/build.mjs` runs server `tsc -p tsconfig.json` (→ `server/dist`) then web `vite build` (→ `web/dist`) |
 | `npm start` | Start production server | `node server/dist/server.js` serves both API and `web/dist` in one process |
 | `npm test` | Run conversion tests | `npm --prefix server test` → `vitest run` (18 round-trip cases) |
+| `npm run check` | Repository quality checks | `scripts/check-quality.mjs`: JSON parsing, README image refs, placeholders, old logos, DB defaults, ignored paths |
+| `npm run check:types` | Backend type check | `tsc --noEmit -p server/tsconfig.json` |
+| `npm run check:all` | Full local verification | Quality checks → type check → tests → build |
 | `npm run clean` | Remove artifacts | Deletes `server/dist`, `web/dist`, `release/` |
 | `npm run release` | Local release packaging | `scripts/release.mjs`: tests → build → stage deployment bundle → tar.gz + sha256; **never runs git push or creates a GitHub release** |
 | `npm run docker:build` | Build Docker image | `scripts/docker.mjs build`: `docker build -t pipedraw:local .` |
@@ -492,7 +495,7 @@ The root `package.json` exposes unified entry points implemented in `scripts/*.m
 ### Release Flow
 
 1. Bump `version` in the root `package.json` (semver, e.g. `1.0.1`) and prepare release notes/changelog.
-2. Ensure `npm test` and `npm run build` pass locally or in CI.
+2. Ensure `npm run check`, `npm run check:types`, `npm test`, and `npm run build` pass locally or in CI.
 3. Run `npm run release` (flags: `--skip-tests`, `--skip-build`, `--skip-checks`, `--no-archive`):
    - Staging directory: `release/pipedraw-v<version>/`
      - `server/dist`, `server/package.json`, `server/package-lock.json`
@@ -511,7 +514,10 @@ The root `package.json` exposes unified entry points implemented in `scripts/*.m
 
 ### CI
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: Node 22, `npm ci --prefix server`, `npm ci --prefix web`, `npm test`, `npm run build`.
+`.github/workflows/ci.yml` runs two jobs in parallel on pushes to `main` and on pull requests:
+
+- `quality-and-build`: Node 22, dependency install, repository checks (`npm run check`), backend type check (`npm run check:types`), 18 round-trip tests (`npm test`), and production build (`npm run build`).
+- `docker`: validates `docker compose config -q` and smoke-builds the `pipedraw:ci` image so container configuration cannot regress.
 
 ## 11. Deployment
 
@@ -572,7 +578,7 @@ Behind Nginx / Caddy:
 
 - **Automated tests**: `npm test` runs 18 Vitest cases in `server/test/roundtrip.test.ts`, covering IR round-trip and semantic code round-trip equivalence, preservation of unknown/unrecognized code, and diagnostics on invalid input.
 - **Type checking**: server `npm --prefix server run build` (`tsc` strict mode) performs type checking; the web app builds with Vite, and `web/src/**/*.ts` can be checked via `npx --prefix web tsc --noEmit` (`.vue` type checking needs IDE/Volar or adding vue-tsc).
-- **CI**: GitHub Actions runs tests and builds on pull requests and pushes to `main`.
+- **CI**: GitHub Actions runs repository checks, backend type checking, tests, builds, and a Docker smoke build on pull requests and pushes to `main`.
 - **Manual checks**: add stage/step on canvas → script regenerates; switch to script mode and edit → live canvas update and error feedback; change shared libraries in pipeline settings → script syncs; import/validate/export/save versions.
 
 ## 13. Known Limitations & Roadmap
